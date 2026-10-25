@@ -5,11 +5,7 @@ import Link from "next/link";
 import Nav from "@/components/Nav";
 import SiteFooter from "@/components/SiteFooter";
 import Icon from "@/components/Icons";
-import { ARCHIVE_PROJECTS, ArchiveProject, CATEGORY_LABELS, PROJECTS, PROOF_STATS } from "@/lib/content";
-
-const LIVE_URL_MAP = Object.fromEntries(
-  PROJECTS.filter((p) => p.liveUrl).map((p) => [p.id, p.liveUrl!])
-);
+import { ARCHIVE_PROJECTS, ArchiveProject, CATEGORY_LABELS, PROOF_STATS } from "@/lib/content";
 
 export default function ArchivePage() {
   const [search, setSearch] = useState("");
@@ -192,9 +188,9 @@ export default function ArchivePage() {
                               <Icon name="arrow" className="h-3 w-3" />
                             </Link>
                           )}
-                          {LIVE_URL_MAP[item.id] ? (
+                          {item.liveUrl ? (
                             <a
-                              href={LIVE_URL_MAP[item.id]}
+                              href={item.liveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[12px] font-medium text-brown hover:text-electric transition-colors"
@@ -202,14 +198,15 @@ export default function ArchivePage() {
                               <span>Live Site</span>
                               <span aria-hidden="true">↗</span>
                             </a>
-                          ) : (
+                          ) : item.inProgress ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-500/90 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/25">
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                               In progress
                             </span>
-                          )}
-                          {!item.link && !LIVE_URL_MAP[item.id] && (
-                            <span className="text-[12px] text-muted/50">—</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brown bg-surface px-2 py-0.5 rounded-full border border-hairline">
+                              Completed
+                            </span>
                           )}
                         </div>
                       </td>

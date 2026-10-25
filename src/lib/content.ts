@@ -624,15 +624,19 @@ export type ArchiveProject = {
   category: ProjectCategory;
   work: string[];
   link?: string;
+  /** The public address, where the site is still up. */
+  liveUrl?: string;
+  /** Still being built. Everything else in the record is finished, live or not. */
+  inProgress?: boolean;
 };
 
 const COMMUNITY = ["Community management", "Moderation", "Campaign management", "Marketing"];
 
 const ARCHIVE_ONLY: ArchiveProject[] = [
   { id: "the-flowershop", name: "The Flowershop PH", sector: "Online flower shop", category: "ecommerce", work: ["Online store build", "Payments and integrations", "Automation and operations"] },
-  { id: "maison-luna", name: "Maison Luna", sector: "Bag label", category: "ecommerce", work: ["Shopify store", "Design and brand", "Automation and operations"] },
-  { id: "gn-club", name: "GN Club", sector: "Event production", category: "websites", work: ["Website build", "Design and brand", "Campaign management", "Automation and operations"] },
-  { id: "mazal", name: "Mazal", sector: "Trading community", category: "websites", work: ["Website build", "Campaign management", "Community management", "Moderation"] },
+  { id: "maison-luna", name: "Maison Luna", sector: "Bag label", category: "ecommerce", work: ["Shopify store", "Design and brand", "Automation and operations"], liveUrl: "https://www.themaisonluna.com" },
+  { id: "gn-club", name: "GN Club", sector: "Event production", category: "websites", work: ["Website build", "Design and brand", "Campaign management", "Automation and operations"], liveUrl: "https://gnclubs.events" },
+  { id: "mazal", name: "Mazal", sector: "Trading community", category: "websites", work: ["Website build", "Campaign management", "Community management", "Moderation"], liveUrl: "https://www.joinmazal.org" },
   { id: "samurai-warlords", name: "Samurai Warlords", sector: "Blockchain strategy game", category: "community", work: COMMUNITY },
   { id: "kingdom-of-ants", name: "Kingdom of Ants", sector: "NFT collection and game", category: "community", work: COMMUNITY },
   { id: "rtistiq", name: "RtistiQ", sector: "Art marketplace", category: "community", work: ["Community management", "Discord tech", "Campaign management", "Moderation"] },
@@ -664,6 +668,8 @@ export const ARCHIVE_PROJECTS: ArchiveProject[] = [
     category: p.category,
     work: p.built.map((b) => b.title),
     link: `/work/${p.id}`,
+    liveUrl: p.liveUrl,
+    inProgress: p.inProgress,
   })),
   ...ARCHIVE_ONLY,
 ];
