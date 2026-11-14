@@ -470,7 +470,7 @@ export const PROJECTS: Project[] = [
       { title: "Copy analysis", copy: "The message is looked at before it goes out." },
     ],
     techStack: ["React", "Vite", "TypeScript", "Tailwind CSS", "GSAP", "Three.js", "Open Mercato"],
-    liveUrl: "https://funnelffoundry.net/",
+    liveUrl: "https://funnelfoundry.net/",
   },
   {
     id: "owwo",

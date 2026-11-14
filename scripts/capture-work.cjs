@@ -6,9 +6,10 @@
  *   node scripts/capture-work.cjs tally=http://localhost:3005/dashboard
  *                                            one project, from another address
  *
- * Writes public/img/work/<id>/{desktop,tablet,mobile}.webp. Projects without a
- * public address are captured from a local run on demo data, which is why their
- * `url` is a localhost one. Look at every image before committing it: nothing
+ * Writes public/img/work/<id>/{desktop,tablet,mobile}.webp. Only budi is
+ * captured from a local run on demo data, which is why its `url` is a
+ * localhost one; every other project is captured from its live site. Look at
+ * every image before committing it: nothing
  * here may show a real person's name, email or figures.
  */
 const fs = require("node:fs");
@@ -27,16 +28,28 @@ const MANIFEST = {
   "funded-prop-traders": "https://fundedproptraders.com/",
   "ck-propfirm": "https://ckpropfirm.com/en",
   wchampfx: "https://30days.wchampfx.com/",
-  trestle: "http://localhost:3101/",
-  tally: "http://localhost:3102/",
-  "funnel-foundry": "http://localhost:3103/",
-  owwo: "http://localhost:3104/",
+  trestle: "https://trestle.so/",
+  tally: "https://tally.com.ph/",
+  "funnel-foundry": "https://funnelfoundry.net/",
+  owwo: "https://owwochicken.com.ph/",
 };
 
 /** Overlays to click away before the shot, tried in order and ignored if absent. */
 const DISMISS = {
-  "funded-prop-traders": ["[role=dialog] button:has(svg)", "button[aria-label*=lose i]"],
-  "ck-propfirm": ["button:has-text('Reject non-essential')"],
+  // A promo toast queue (aria-label=Dismiss) floats above the cookie banner
+  // and rotates, re-covering its buttons; dismiss and Reject are retried, and
+  // the footer Cookie Settings link opens a preferences dialog as a fallback.
+  "funded-prop-traders": [
+    "button[aria-label='Dismiss']",
+    "button:has-text('Reject All')",
+    "button[aria-label='Dismiss']",
+    "button:has-text('Reject All')",
+    "button:has-text('Cookie Settings')",
+    "[role=dialog] button:has-text('Reject All')",
+  ],
+  // A newsletter popup (aria-label="Close newsletter popup") covers the cookie
+  // notice and swallows the Reject click, so close it first.
+  "ck-propfirm": ["[aria-label*=lose i]", "button:has-text('Reject non-essential')"],
 };
 
 const DEVICES = [
@@ -65,6 +78,9 @@ const DEVICES = [
         deviceScaleFactor: d.scale,
         isMobile: !!d.mobile,
         hasTouch: !!d.mobile,
+        // owwochicken.com.ph serves a broken TLS handshake; ignore cert errors
+        // so the capture can go through.
+        ignoreHTTPSErrors: id === "owwo",
         reducedMotion: "reduce",
       });
       const page = await ctx.newPage();
@@ -76,6 +92,10 @@ const DEVICES = [
           await page.locator(sel).first().click({ timeout: 2500 }).catch(() => {});
         }
         await page.keyboard.press("Escape").catch(() => {});
+        // Dismiss clicks can land on footer links that scroll the page;
+        // return to the top and let scroll-triggered content settle again.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(1500);
         // A local run carries the framework's dev badge; it is not part of the site.
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }).catch(() => {});
         await page.waitForTimeout(700);
