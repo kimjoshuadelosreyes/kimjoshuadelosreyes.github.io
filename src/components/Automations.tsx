@@ -12,7 +12,8 @@ import Icon from "./Icons";
  * systems, production builds and reference builds mixed, each labelled with
  * which it is. Eight keeps it to one column; the rest are in the
  * catalogue. The counts under it are worked out
- * from the catalogue, and every one can be checked in the public repository.
+ * from the catalogue. The open workflows can be checked in the public
+ * repository; the ones under NDA are shown here without their source.
  *
  * This is a server component: it reads the whole catalogue and hands the
  * client only the graphs it draws.

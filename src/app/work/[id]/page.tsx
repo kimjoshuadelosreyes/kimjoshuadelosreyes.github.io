@@ -6,7 +6,6 @@ import { breadcrumbLd, SITE } from "@/lib/site";
 import Nav from "@/components/Nav";
 import SiteFooter from "@/components/SiteFooter";
 import Icon from "@/components/Icons";
-import JobFlow from "@/components/JobFlow";
 import {
   WORK_SEQUENCE,
   caseStudyPath,
@@ -37,13 +36,12 @@ export async function generateMetadata({
   const project = findProject(id);
   if (!project) return {};
   const path = `/work/${project.id}/`;
-  const title = project.meta?.title ?? `${project.name} — ${project.tag}`;
-  const description = project.meta?.description ?? project.copy;
+  const title = `${project.name} — ${project.tag}`;
+  const description = project.copy;
   const ogImage = `/img/work/${project.id}/desktop.webp`;
 
   return {
-    // A title written whole already carries the name the layout would add.
-    title: project.meta ? { absolute: title } : title,
+    title,
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -57,7 +55,7 @@ export async function generateMetadata({
           url: ogImage,
           width: 1440,
           height: 900,
-          alt: project.meta?.imageAlt ?? `${project.name} preview on desktop`,
+          alt: `${project.name} preview on desktop`,
         },
       ],
     },
@@ -99,7 +97,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ id: 
             </div>
             <div>
               <h1 className="h2">{project.name}</h1>
-              <p className="lede mt-[clamp(16px,2vw,26px)]">{project.lede ?? project.copy}</p>
+              <p className="lede mt-[clamp(16px,2vw,26px)]">{project.copy}</p>
 
               {project.techStack && project.techStack.length > 0 && (
                 <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -141,28 +139,21 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ id: 
           </header>
 
           <div className="shell">
-            {project.confidential ? (
-              <>
-                <JobFlow />
-                <p className="case-shots__note">This client is confidential, so the page shows the flow rather than their screens.</p>
-              </>
-            ) : (
-              <div className="case-shots">
-                {shotsOf(project.id).map((s) => (
-                  <figure key={s.device} className={`case-shot case-shot--${s.device.toLowerCase()}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={s.src}
-                      width={s.w}
-                      height={s.h}
-                      loading={s.device === "Desktop" ? "eager" : "lazy"}
-                      alt={`${project.name} on a ${s.device.toLowerCase()} screen`}
-                    />
-                    <figcaption>{s.device}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            )}
+            <div className="case-shots">
+              {shotsOf(project.id).map((s) => (
+                <figure key={s.device} className={`case-shot case-shot--${s.device.toLowerCase()}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={s.src}
+                    width={s.w}
+                    height={s.h}
+                    loading={s.device === "Desktop" ? "eager" : "lazy"}
+                    alt={`${project.name} on a ${s.device.toLowerCase()} screen`}
+                  />
+                  <figcaption>{s.device}</figcaption>
+                </figure>
+              ))}
+            </div>
             {project.local && (
               <p className="case-shots__note">
                 This project has no public address yet, so these screens are from a local build.

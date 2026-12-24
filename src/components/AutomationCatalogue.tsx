@@ -18,12 +18,13 @@ export type CatalogueRow = {
   behaviours: number;
   /** A page on this site, where the workflow has one. */
   href: string | null;
-  source: string;
+  /** Its file on GitHub, or null where the source is private. */
+  source: string | null;
 };
 
 /**
- * The whole library as a list that can be searched and narrowed. Every row
- * links to the workflow's source; the ones with a walkthrough link to it too.
+ * The whole library as a list that can be searched and narrowed. Every open
+ * row links to its source; the ones with a walkthrough link to it too.
  */
 export default function AutomationCatalogue({
   rows,
@@ -170,10 +171,12 @@ export default function AutomationCatalogue({
                             <Icon name="arrow" />
                           </Link>
                         )}
-                        <a href={r.source} target="_blank" rel="noopener noreferrer" aria-label={`${r.name}: source on GitHub`}>
-                          Source
-                          <Icon name="arrow" />
-                        </a>
+                        {r.source && (
+                          <a href={r.source} target="_blank" rel="noopener noreferrer" aria-label={`${r.name}: source on GitHub`}>
+                            Source
+                            <Icon name="arrow" />
+                          </a>
+                        )}
                       </div>
                     </li>
                   ))}

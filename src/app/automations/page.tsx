@@ -13,7 +13,7 @@ import { LIBRARY, PLATFORMS, SOURCE_NOTES, TRIGGER_LABELS, WORKFLOWS, fileUrl, i
  * The automation library: every workflow, searchable.
  */
 
-const description = `${LIBRARY.workflows} open-source n8n workflows on ${LIBRARY.platforms} named platforms: ${LIBRARY.production} built and run in production, then reference systems, workflows and building blocks, each run and tested against a real n8n.`;
+const description = `${LIBRARY.workflows} n8n workflows on ${LIBRARY.platforms} named platforms, ${LIBRARY.open} of them open source: ${LIBRARY.production} built and run in production, then reference systems, workflows and building blocks, each run and tested against a real n8n.`;
 
 export const metadata: Metadata = {
   title: "Automation library",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image.png",
         width: 1200,
         height: 630,
-        alt: "Automation library — open-source n8n workflows",
+        alt: "Automation library — n8n workflows",
       },
     ],
   },
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 
 /** The groups the list is shown in. Work that ran in production is its own group, and comes first. */
 const TIERS = [
-  { id: "real", label: "Built in production", note: "Workflows I built and ran in production, rebuilt here so the logic can be read. Node names, order, branches and loops follow the original canvases. What is inside each node was written again, every business name is a placeholder, and they run here on test data." },
+  { id: "real", label: "Built in production", note: "Workflows I built and ran in production, rebuilt here so the logic can be read. The construction flows were redrawn from the written record of that build, under NDA, with their source kept private. In the rest, node names, order, branches and loops follow the original canvases. What is inside each node was written again, every business name is a placeholder, and they run here on test data." },
   { id: "flagship", label: "Reference systems", note: "Written for this library. Each runs one part of a business: four multi-agent AI systems built as one large canvas each, and eight systems of several workflows. Each has a step-by-step walkthrough." },
   { id: "production", label: "Reference workflows", note: "Written for this library. One job each, hardened the same way. Each has a walkthrough." },
   { id: "block", label: "Building blocks", note: "Written for this library. One idea each, meant to be called from another workflow or copied into one. These link straight to their source." },
@@ -62,7 +62,7 @@ export default function AutomationsPage() {
     nodes: w.nodeCount,
     behaviours: w.tests.length,
     href: pageOf(w),
-    source: fileUrl(w),
+    source: w.private ? null : fileUrl(w),
   }));
 
   return (
@@ -85,13 +85,13 @@ export default function AutomationsPage() {
               {LIBRARY.behaviours} tested behaviours.
             </h1>
             <p className="lede mt-[clamp(16px,2vw,26px)]">
-              Every workflow here is open source, written as code, and built from each platform&rsquo;s own n8n node.
+              Written as code and built from each platform&rsquo;s own n8n node wherever it has one. {LIBRARY.open} are
+              open source; the {LIBRARY.workflows - LIBRARY.open} construction flows are under NDA, so their source is not.
               Each is run against n8n {LIBRARY.n8n} with a stand-in answering for every platform, and the tests cover
               what goes wrong as well as what goes right.
             </p>
             <p className="mt-4 max-w-[62ch] text-[14.5px] leading-[1.6] text-muted">
-              The first {LIBRARY.production} were built and run in production. They are rebuilt here from the original
-              canvases, with no client names or data, and are labelled &ldquo;{SOURCE_NOTES.production}&rdquo;. The
+              The first {LIBRARY.production} were built and run in production. They are rebuilt here, with no client names or data, and are labelled &ldquo;{SOURCE_NOTES.production}&rdquo;. The
               rest are reference builds, written for this library to show how I build. Any of them can be adapted to
               your tools.
             </p>

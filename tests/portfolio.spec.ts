@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { LIBRARY } from "../src/lib/automations";
 
 const CONSOLE_ALLOWLIST = [
   /favicon/i,
@@ -231,7 +232,7 @@ test.describe("page boots", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs[0]).toBe(head.canonical);
     expect(locs.some((l) => l.endsWith("/archive/"))).toBe(true);
-    expect(locs.filter((l) => l.includes("/work/")).length).toBe(13);
+    expect(locs.filter((l) => l.includes("/work/")).length).toBe(12);
     expect(new Set(locs).size, "duplicate sitemap entries").toBe(locs.length);
 
     // A case study has its own title and its own canonical.
@@ -513,7 +514,6 @@ test.describe("page boots", () => {
       "CoRemote",
       "Passivae",
       "Trestle",
-      "Construction operations automation on JobTread",
       "Tally",
       "monno",
       "Funnel Foundry",
@@ -623,7 +623,6 @@ test.describe("page boots", () => {
       "/work/coremote/",
       "/work/passivae/",
       "/work/trestle/",
-      "/work/construction-ops/",
       "/work/tally/",
       "/work/monno/",
       "/work/funnel-foundry/",
@@ -636,7 +635,7 @@ test.describe("page boots", () => {
     ]);
     // One destination each — nothing in the list points at a page that
     // `generateStaticParams` does not build.
-    expect(new Set(rows).size).toBe(13);
+    expect(new Set(rows).size).toBe(12);
   });
 
   test("the capabilities render the branch that suits the viewport", async ({ page, isMobile }) => {
@@ -2065,7 +2064,7 @@ test.describe("responsive", () => {
       ),
     ];
     await home.close();
-    expect(paths.length, "the home page should link every case study").toBe(13);
+    expect(paths.length, "the home page should link every case study").toBe(12);
 
     /* Every one at the floor and at the default width: a project's own image ratio
        is the thing that could push its page sideways. */
@@ -2178,7 +2177,9 @@ test.describe("responsive", () => {
     await expect(page.locator(".hero-actions a").first()).toContainText("Start a project");
     await expect(page.locator("#results .results__item")).toHaveCount(6);
     await expect(page.locator("#results")).toContainText("20,000+");
-    await expect(page.locator("#results")).toContainText("322");
+    await expect(page.locator("#results")).toContainText(`${LIBRARY.behaviours}tested behaviours`);
+    // The evidence linked beside this one is the public repository, so it counts the open workflows only.
+    await expect(page.locator("#testing .test-grid > li").first()).toContainText(`${LIBRARY.openBehaviours} behaviours`);
     await expect(page.locator("#testing .test-grid > li")).toHaveCount(4);
     await expect(page.locator("#security")).toContainText("Better Auth");
     await expect(page.locator("#security")).toContainText("row-level security");

@@ -6,7 +6,7 @@ import Icon from "./Icons";
  *
  * Every workflow is imported into a real n8n and sent the bad day: the
  * webhook that arrives twice, the API that is down, the schedule that silently
- * stops. The figures are counted from the catalogue; each column links to the
+ * stops. The figures count the open workflows; each column links to the
  * file in the public repository that does the job.
  */
 const blob = (path: string) => `${LIBRARY.repo}/blob/main/${path}`;
@@ -14,8 +14,8 @@ const blob = (path: string) => `${LIBRARY.repo}/blob/main/${path}`;
 export default function Testing() {
   const columns = [
     {
-      title: `${LIBRARY.behaviours} behaviours, on a real n8n`,
-      copy: `Each workflow is imported into n8n ${LIBRARY.n8n}, sent input, and checked on what it actually did. CI rebuilds the library, fails if the committed files are stale, and runs every case.`,
+      title: `${LIBRARY.openBehaviours} behaviours, on a real n8n`,
+      copy: `Each open workflow is imported into n8n ${LIBRARY.n8n}, sent input, and checked on what it actually did. CI rebuilds the library, fails if the committed files are stale, and runs every case.`,
       links: [
         { label: "The CI run", href: blob(".github/workflows/test.yml") },
         { label: "Latest results", href: blob("test-results.json") },
@@ -48,7 +48,7 @@ export default function Testing() {
       <div className="shell rail pt-[clamp(56px,8vw,128px)] pb-[clamp(24px,3vw,48px)]">
         <div>
           <p className="eyebrow">How I test</p>
-          <p className="rail-index">{LIBRARY.behaviours} behaviours · n8n {LIBRARY.n8n}</p>
+          <p className="rail-index">{LIBRARY.openBehaviours} behaviours · n8n {LIBRARY.n8n}</p>
         </div>
         <div>
           <h2 className="h2">Built for the days when it does not work.</h2>

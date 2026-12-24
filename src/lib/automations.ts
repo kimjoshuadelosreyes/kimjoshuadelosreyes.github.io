@@ -1,4 +1,5 @@
-import catalog from "./automations.generated.json";
+import openCatalog from "./automations.generated.json";
+import privateCatalog from "./automations.private.json";
 
 /**
  * The automation library, as the site reads it.
@@ -7,6 +8,9 @@ import catalog from "./automations.generated.json";
  * the library's own build (`scripts/sync-automations.cjs`). Nothing about a
  * workflow is typed in this repository, so the site cannot say a workflow does
  * something its tests do not.
+ *
+ * `automations.private.json` is the same data for work under NDA, whose source
+ * is not published. It has the steps, diagram and tests, and no link to code.
  *
  * Import this from server components only: the catalogue is large, and a client
  * component should be handed the few fields it draws.
@@ -33,6 +37,8 @@ export type Workflow = {
   summary: string;
   /** "reference": written for the library. "production": rebuilt from a workflow that ran in production. Both run on test data. */
   source: "reference" | "production";
+  /** Under NDA: shown here, with its source not published. */
+  private?: boolean;
   trigger: string;
   /** Ids of the platforms this workflow has a node for, in the order it reaches them. */
   platforms: string[];
@@ -51,6 +57,8 @@ export type System = {
   line: string;
   problem: string;
   outcome: string;
+  /** Where a private build came from, and what in it is this rebuild's. */
+  provenance?: string;
   workflows: string[];
 };
 
@@ -58,9 +66,10 @@ export type System = {
 export type Platform = { id: string; name: string; job: string; icon: string; workflows: number };
 export type PlatformMark = Pick<Platform, "id" | "name" | "icon">;
 
-export const WORKFLOWS = catalog.workflows as Workflow[];
-export const PLATFORMS: Platform[] = Object.entries(catalog.platforms as Record<string, Omit<Platform, "id">>)
-  .map(([id, p]) => ({ id, ...p }))
+const OPEN = openCatalog.workflows as Workflow[];
+export const WORKFLOWS: Workflow[] = [...(privateCatalog.workflows as Workflow[]).map((w) => ({ ...w, private: true })), ...OPEN];
+export const PLATFORMS: Platform[] = Object.entries({ ...openCatalog.platforms, ...privateCatalog.platforms } as Record<string, Omit<Platform, "id" | "workflows">>)
+  .map(([id, p]) => ({ ...p, id, workflows: WORKFLOWS.filter((w) => w.platforms.includes(id)).length }))
   .filter((p) => p.workflows > 0);
 
 /** The marks for a list of platform ids, for handing to a client component. */
@@ -82,20 +91,23 @@ export const noteOf = (list: Pick<Workflow, "source">[]) => (list.some(isProduct
 
 /** The four systems that are one large multi-agent canvas each. */
 export const isAiSystem = (id: string) => id.startsWith("ai-");
-export const SYSTEMS = catalog.systems as System[];
+export const SYSTEMS: System[] = [...privateCatalog.systems, ...openCatalog.systems];
 
 /**
  * The systems the home page shows, strongest first: the large multi-agent
  * canvases and the biggest of the builds that ran in production, mixed. Each
  * is labelled with what it is. Everything else is in the catalogue.
  */
-export const FEATURED_IDS = ["ai-sales-team", "newsletter-drafting", "ai-support-desk", "revenue-support-agents", "ai-content-studio", "social-intelligence", "ai-back-office", "community-provisioning"];
+export const FEATURED_IDS = ["construction-operations", "ai-sales-team", "newsletter-drafting", "ai-support-desk", "revenue-support-agents", "ai-content-studio", "social-intelligence", "ai-back-office"];
 export const FEATURED = FEATURED_IDS.map((id) => SYSTEMS.find((s) => s.id === id)).filter((s): s is System => !!s);
 
 export const LIBRARY = {
-  repo: catalog.repo,
-  n8n: catalog.tested.n8n,
+  repo: openCatalog.repo,
+  n8n: openCatalog.tested.n8n,
   workflows: WORKFLOWS.length,
+  /** Published on GitHub, with their tests. The rest are private. */
+  open: OPEN.length,
+  openBehaviours: OPEN.reduce((n, w) => n + w.tests.length, 0),
   systems: SYSTEMS.length,
   production: WORKFLOWS.filter(isProduction).length,
   platforms: PLATFORMS.length,
@@ -171,12 +183,12 @@ export function neighboursOfPage(id: string) {
 export const AUTOMATIONS = {
   eyebrow: "The automations",
   titleLines: ["Built for the day", "something breaks."],
-  lede: `An open library of ${LIBRARY.workflows} n8n workflows on ${LIBRARY.platforms} named platforms. ${LIBRARY.production} of them were built and run in production and are rebuilt here so the logic can be read; the rest are reference builds, from single blocks to multi-agent AI systems of ${LIBRARY.largest} nodes. Each one is run against a real n8n and tested for what goes wrong: the webhook that arrives twice, the API that is down, the model that replies with nonsense.`,
+  lede: `A library of ${LIBRARY.workflows} n8n workflows on ${LIBRARY.platforms} named platforms, ${LIBRARY.open} of them open source. ${LIBRARY.production} were built and run in production and are rebuilt here so the logic can be read; the rest are reference builds, from single blocks to multi-agent AI systems of ${LIBRARY.largest} nodes. Each one is run against a real n8n and tested for what goes wrong: the webhook that arrives twice, the API that is down, the model that replies with nonsense.`,
   aside: "Anyone can show the path where everything works. These show the other paths too.",
   note: SOURCE_NOTES.reference,
   facts: [
     { value: String(LIBRARY.production), label: "built and run in production" },
-    { value: String(LIBRARY.workflows), label: "workflows, open source" },
+    { value: String(LIBRARY.workflows), label: "workflows in the library" },
     { value: String(LIBRARY.behaviours), label: "tested behaviours" },
     { value: String(LIBRARY.platforms), label: "platforms, each with its own node" },
   ],

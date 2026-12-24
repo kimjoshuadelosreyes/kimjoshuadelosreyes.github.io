@@ -294,13 +294,12 @@ export const BUILDS_FINALE = {
 export const tintOf = (name: string): string =>
   STACK.flatMap((g) => g.tools as readonly { name: string; tint: string }[]).find((t) => t.name === name)?.tint ?? "#ffffff";
 
-export type ProjectCategory = "saas" | "websites" | "automation" | "ecommerce" | "community";
+export type ProjectCategory = "saas" | "websites" | "ecommerce" | "community";
 
 /** The filter labels, in the order the tabs are shown. */
 export const CATEGORY_LABELS: Record<ProjectCategory, string> = {
   saas: "SaaS & platforms",
   websites: "Websites",
-  automation: "Automation",
   ecommerce: "E-commerce",
   community: "Community & marketing",
 };
@@ -325,10 +324,6 @@ export type Project = {
   category: ProjectCategory;
   /** One sentence: the row in the index and the page's description. */
   copy: string;
-  /** The line under the page's title, where it says more than `copy`. */
-  lede?: string;
-  /** What search results and link previews say, where it is not the name, tag and copy. */
-  meta?: { title: string; description: string; imageAlt: string };
   about: string[];
   built: ProjectPart[];
   notes?: ProjectPart[];
@@ -344,11 +339,6 @@ export type Project = {
   inProgress?: boolean;
   /** The site is up, but the product is not open to the public yet. */
   preLaunch?: boolean;
-  /**
-   * The client cannot be named or shown. The page has the flow diagram in place
-   * of screens, and the project stays out of the client marquee.
-   */
-  confidential?: boolean;
 };
 
 /** The one status every card and archive row shows for a project. */
@@ -419,41 +409,6 @@ export const PROJECTS: Project[] = [
     techStack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js", "Framer Motion", "Lenis"],
     liveUrl: "https://trestle.so/",
     preLaunch: true,
-  },
-  {
-    id: "construction-ops",
-    name: "Construction operations automation on JobTread",
-    tag: "Construction automation",
-    category: "automation",
-    copy: "Quote in, job out, signed contract in the same system, with agents doing the reading and drafting and a person approving every price.",
-    lede: "A three-month engagement in 2025 for a construction business, carrying a job from first enquiry to signed contract with agents doing the reading and drafting, code holding every money rule, and a person approving anything that changes a price.",
-    meta: {
-      title: "Construction operations automation on JobTread | Kim Joshua Delos Reyes",
-      description: "Six flows carrying a construction job from enquiry to signed contract, with agents reading and drafting and code holding every money rule.",
-      imageAlt: "Case study: construction operations automation on JobTread, enquiry to signed contract.",
-    },
-    about: [
-      "Work arrived as an enquiry, then lived in quotes, spreadsheets, trade emails and documents, with the same figures retyped at every step. Takeoffs were read by eye, subcontractor quotes came back in four different formats, supplier prices moved while the estimate sat open, and nothing downstream started until a signed contract was found and re-keyed into a project.",
-      "I built six flows on JobTread as the system of record, so one field has one owner and nothing is written in two places.",
-    ],
-    built: [
-      { title: "Intake and pre-qualification", copy: "An enquiry from a form or an email is normalised, checked against existing customers, scored against the business's criteria, and a site walk is booked through an automatic link. The lead lands in JobTread once, with an owner." },
-      { title: "Takeoff", copy: "Plans and plan notes go to the models, which return quantities and scope line by line. Every line is validated against a schema and traced back to the page it came from, then mapped to the cost database and returned as a bill of quantities with marked-up drawings." },
-      { title: "Trade packages and bid leveling", copy: "Bid packages are generated per trade from that bill of quantities and sent out. The quotes that come back are normalised onto the same lines, so the leveling sheet compares like with like." },
-      { title: "Supplier pricing", copy: "Volatile materials are pulled in live with the price timestamp beside the rate, so the estimate reflects the market on the day." },
-      { title: "Estimate to proposal", copy: "Markups, contingencies and taxes are applied in code. The model drafts the narrative, the scope and the exclusions, and Documenso carries the proposal with its payment schedule and signature block." },
-      { title: "Signature to live job", copy: "The signed state is the trigger. The estimate becomes the project budget, the deposit invoice is raised, the schedule of values is created and the team is notified." },
-    ],
-    notes: [
-      { title: "Nothing goes cold in a thread", copy: "JobTread already held the tasks and projects, so an agent watched the conversation threads on live jobs there. It created tasks from what clients asked for, nudged the owner when a question went unanswered, followed up in the place the team actually reads, and flagged jobs and clients that had gone quiet." },
-      { title: "Where the model is allowed to act", copy: "Reading plans and notes, drafting the estimate and proposal, normalising quotes and comparing supplier prices. Markups, contingencies, taxes, thresholds and totals live in code, and anything that changes a price or leaves the building goes to a person. That is the design decision, not the model choice." },
-      { title: "Reliability", copy: "An idempotency key on every write, so a retried webhook cannot create a second job or invoice. Schema validation on every model output, with unreadable plans sent to a person rather than guessed. One shared error handler, a heartbeat on every scheduled flow, a dead letter queue with replay, and counts and totals reconciled between takeoff, estimate and proposal before anything is sent." },
-      { title: "Documents as the state machine", copy: "Documenso held the NDA, the proposal and the contract, each tracked against its job. The signature is what starts the money and the schedule, which removes the step where a signed contract was re-keyed by hand." },
-      { title: "Handover", copy: "A one-page spec with acceptance criteria, readable naming, a short README, the test list and a runbook: what runs when, what to check if a number looks wrong, how to replay a parked payload, and who to call when something is stuck." },
-      { title: "The same idea as Trestle", copy: "The same pattern runs through Trestle, my own construction operating system: a number is entered once and carried everywhere it is needed." },
-    ],
-    techStack: ["JobTread", "HubSpot", "n8n (self-hosted)", "Documenso"],
-    confidential: true,
   },
   {
     id: "tally",
@@ -658,7 +613,7 @@ export const PROJECTS: Project[] = [
   },
 ];
 
-/** The three screens a project page shows, at the sizes they were captured. A confidential one only has the first, as its card. */
+/** The three screens every project page shows, at the sizes they were captured. */
 export const shotsOf = (id: string) =>
   [
     { device: "Desktop", src: `/img/work/${id}/desktop.webp`, w: 1440, h: 900 },
@@ -729,8 +684,8 @@ export const ARCHIVE_PROJECTS: ArchiveProject[] = [
   ...ARCHIVE_ONLY,
 ];
 
-/** Every company in the record that can be named, for the marquee. Derived, so it cannot drift. */
-export const CLIENTS: string[] = [...PROJECTS.filter((p) => !p.confidential), ...ARCHIVE_ONLY].map((p) => p.name);
+/** Every company in the record, for the marquee. Derived, so it cannot drift. */
+export const CLIENTS: string[] = ARCHIVE_PROJECTS.map((p) => p.name);
 
 /**
  * The work band's running order: every project with a page. One list, so a

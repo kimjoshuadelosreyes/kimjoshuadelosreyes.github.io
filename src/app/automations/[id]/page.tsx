@@ -111,10 +111,12 @@ function Tested({ w }: { w: Workflow }) {
           <li key={t}>{t[0].toUpperCase() + t.slice(1)}</li>
         ))}
       </ul>
-      <a href={fileUrl(w)} target="_blank" rel="noopener noreferrer" className="ask-cta mt-[22px] inline-flex">
-        Workflow source on GitHub
-        <Icon name="arrow" className="arrow-ic" />
-      </a>
+      {!w.private && (
+        <a href={fileUrl(w)} target="_blank" rel="noopener noreferrer" className="ask-cta mt-[22px] inline-flex">
+          Workflow source on GitHub
+          <Icon name="arrow" className="arrow-ic" />
+        </a>
+      )}
     </div>
   );
 }
@@ -173,10 +175,12 @@ export default async function AutomationPage({ params }: { params: Promise<{ id:
               <h1 className="h2">{system ? system.name : shortName(lead)}</h1>
               <p className="lede mt-[clamp(16px,2vw,26px)]">{system ? system.line : lead.summary}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <a href={sourceUrl(lead.folder)} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
-                  Source and tests on GitHub
-                  <Icon name="arrow" className="arrow-ic" />
-                </a>
+                {!lead.private && (
+                  <a href={sourceUrl(lead.folder)} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
+                    Source and tests on GitHub
+                    <Icon name="arrow" className="arrow-ic" />
+                  </a>
+                )}
                 <span className="text-[13.5px] text-muted">
                   {list.length > 1 ? `${list.length} workflows · ` : `${lead.nodeCount} nodes · `}
                   {behaviours} tested behaviours · n8n {LIBRARY.n8n}
@@ -206,6 +210,12 @@ export default async function AutomationPage({ params }: { params: Promise<{ id:
                   <h3>What this does about it</h3>
                   <p>{system.outcome}</p>
                 </li>
+                {system.provenance && (
+                  <li className="case-part">
+                    <h3>What you are looking at</h3>
+                    <p>{system.provenance}</p>
+                  </li>
+                )}
               </ul>
             </section>
           )}

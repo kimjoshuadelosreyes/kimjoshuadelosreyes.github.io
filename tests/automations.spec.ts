@@ -1,26 +1,26 @@
 import { test, expect, type Page } from "@playwright/test";
-import catalog from "../src/lib/automations.generated.json";
-import { FEATURED_IDS } from "../src/lib/automations";
+import openCatalog from "../src/lib/automations.generated.json";
+import privateCatalog from "../src/lib/automations.private.json";
+import { FEATURED_IDS, PLATFORMS } from "../src/lib/automations";
 
 /**
  * The automation library on the site: the home section, the catalogue, and the
- * pages. Counts are read from the same generated file the site reads, so these
+ * pages. Counts are read from the same generated files the site reads, so these
  * tests hold the pages to the library and not to a number typed here.
  */
 
-const workflows = catalog.workflows;
+const workflows = [...privateCatalog.workflows, ...openCatalog.workflows];
+const systems = [...privateCatalog.systems, ...openCatalog.systems];
 const behaviours = workflows.reduce((n, w) => n + w.tests.length, 0);
 /** Rebuilt from workflows that ran in production; everything else is a reference build. */
 const real = workflows.filter((w) => w.source === "production");
 const referenceSingles = workflows.filter((w) => w.tier === "production" && w.source !== "production");
 const REAL_NOTE = "Built and run in production · rebuilt here on test data";
 const REFERENCE_NOTE = "Reference build · run on test data";
-const platforms = Object.entries(catalog.platforms)
-  .map(([id, p]) => ({ id, ...p }))
-  .filter((p) => p.workflows > 0);
+const platforms = PLATFORMS;
 const nameOf = (id: string) => platforms.find((p) => p.id === id)!.name;
 /** The home page's picker shows a chosen eight, strongest first. */
-const shown = FEATURED_IDS.map((id) => catalog.systems.find((s) => s.id === id)!);
+const shown = FEATURED_IDS.map((id) => systems.find((s) => s.id === id)!);
 
 function watchForErrors(page: Page) {
   const errors: string[] = [];
@@ -183,7 +183,7 @@ test.describe("automation pages", () => {
   test("a system page shows every workflow with its steps and tested behaviours", async ({ page, isMobile }) => {
     const errors = watchForErrors(page);
     await page.goto("/automations/payments");
-    const system = catalog.systems.find((s) => s.id === "payments")!;
+    const system = systems.find((s) => s.id === "payments")!;
     await expect(page.locator("h1")).toHaveText("Payments");
     await expect(page.locator(".autos-wf")).toHaveCount(system.workflows.length);
     for (const id of system.workflows) {
@@ -205,7 +205,7 @@ test.describe("automation pages", () => {
 
   test("an AI system is one canvas: its agents, their parts and its sections", async ({ page, isMobile }) => {
     const errors = watchForErrors(page);
-    const system = catalog.systems.find((s) => s.id === "ai-sales-team")!;
+    const system = systems.find((s) => s.id === "ai-sales-team")!;
     const w = workflows.find((x) => x.id === system.workflows[0])!;
     expect(system.workflows).toHaveLength(1);
     expect(w.nodeCount).toBeGreaterThanOrEqual(100);
@@ -226,7 +226,7 @@ test.describe("automation pages", () => {
 
   test("a system that ran in production says so, and shows its canvas in the original's sections", async ({ page, isMobile }) => {
     const errors = watchForErrors(page);
-    const system = catalog.systems.find((s) => s.id === "newsletter-drafting")!;
+    const system = systems.find((s) => s.id === "newsletter-drafting")!;
     const w = workflows.find((x) => x.id === system.workflows[0])!;
     await page.goto("/automations/newsletter-drafting");
     await expect(page.locator("h1")).toHaveText(system.name);
@@ -242,6 +242,33 @@ test.describe("automation pages", () => {
       await expect(frame.locator(".auto-band")).toHaveCount(w.graph.sections.length);
     }
     expect(errors).toEqual([]);
+  });
+
+  test("the construction flows are drawn and walked through, with no client, figure or link to their source", async ({ page, isMobile }) => {
+    const errors = watchForErrors(page);
+    const system = systems.find((s) => s.id === "construction-operations")!;
+    const list = system.workflows.map((id) => workflows.find((w) => w.id === id)!);
+    await page.goto("/automations/construction-operations");
+    await expect(page.locator("h1")).toHaveText(system.name);
+    await expect(page.locator("header .rail-index")).toHaveText(REAL_NOTE);
+    await expect(page.locator(".autos-wf")).toHaveCount(7);
+    await expect(page.locator("[data-od-id='automation-graph']")).toHaveCount(7);
+    for (const w of list) await expect(page.locator(`#${w.id} .autos-tests li`)).toHaveCount(w.tests.length);
+    if (!isMobile) {
+      await expect(page.locator(".auto--scrub")).toHaveCount(1);
+      await expect(page.locator(".auto--auto")).toHaveCount(6);
+    }
+    // Under NDA: nothing points at code, and nothing names a client, a result or a tool that was not used.
+    await expect(page.locator("main a[href*='github.com']")).toHaveCount(0);
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/hours saved|advert|Staffstream|Togal|PlanSwift|BuildingConnected|Procore|[$£€]\d/i);
+    await page.goto("/automations");
+    const row = page.locator("[data-od-id='automation-row-construction-takeoff']");
+    await expect(row.locator("a", { hasText: "Walkthrough" })).toHaveAttribute("href", "/automations/construction-operations/#construction-takeoff");
+    await expect(row.locator("a[href*='github.com']")).toHaveCount(0);
+    // It is an automation, not a case study.
+    expect((await page.goto("/work/construction-ops"))?.status()).toBe(404);
+    expect(errors.filter((e) => !/404/.test(e))).toEqual([]);
   });
 
   test("a single workflow that ran in production has a page with the same label", async ({ page }) => {

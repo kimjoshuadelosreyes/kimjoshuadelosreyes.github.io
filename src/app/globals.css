@@ -3012,15 +3012,6 @@
     .case-shot--desktop { grid-column: 1 / -1; }
     .case-shot--phone { max-width: 390px; justify-self: center; width: 100%; }
   }
-  /* The confidential build's flow: across on a desktop, down on anything narrower. */
-  .job-flow { padding: clamp(18px, 2.6vw, 44px); border: 1px solid var(--color-hairline); border-radius: var(--radius-panel); background: var(--color-surface); }
-  .job-flow svg { width: 100%; height: auto; }
-  .job-flow__across { display: none; }
-  .job-flow__down { max-width: 420px; margin-inline: auto; }
-  @media (min-width: 1024px) {
-    .job-flow__across { display: block; }
-    .job-flow__down { display: none; }
-  }
   .case-shots__note { margin-top: 12px; font-size: 13px; color: var(--color-muted); }
 
   .case-parts { display: grid; gap: clamp(14px, 1.6vw, 22px); margin: 0; padding: 0; list-style: none; }
