@@ -117,6 +117,74 @@ type Placed = { id: string; kind: string; platform?: string; role?: string; left
 type Wire = { key: string; d: string; fail: boolean; part: boolean; label: string | null; lx: number; ly: number; step: number };
 type Band = { title: string; left: number; top: number; width: number; height: number };
 
+type Point = [number, number];
+
+/** A path through right-angled corners, each one rounded. */
+const rounded = (pts: Point[]) => {
+  const p = pts.filter((q, i) => !i || q[0] !== pts[i - 1][0] || q[1] !== pts[i - 1][1]);
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const [a, b, c] = [p[i - 1], p[i], p[i + 1]];
+    const before = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const after = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const k = Math.min(18, before / 2, after / 2);
+    d += ` L${b[0] - ((b[0] - a[0]) / before) * k} ${b[1] - ((b[1] - a[1]) / before) * k} Q${b[0]} ${b[1]} ${b[0] + ((c[0] - b[0]) / after) * k} ${b[1] + ((c[1] - b[1]) / after) * k}`;
+  }
+  const end = p[p.length - 1];
+  return `${d} L${end[0]} ${end[1]}`;
+};
+
+type Lane = { a: Point; b: Point; to: string };
+
+/**
+ * The way round for a wire that would otherwise cross a node: out of its node,
+ * along a lane between the rows, and into the next. Of the lanes on offer it
+ * takes the shortest that crosses no node and lies on no other wire. Wires to
+ * the same node may share a lane, as they are going to the same place.
+ */
+function wayRound(from: Point, to: Point, target: string, nodes: Placed[], bands: Band[], lanes: Lane[]) {
+  const levels = new Set<number>();
+  for (const n of nodes) for (const off of [24, 36, 48]) levels.add(n.top - off).add(n.top + NH + off);
+  for (const b of bands) for (const off of [16, 28, 40]) levels.add(b.top + b.height + off);
+  const left = Math.min(...nodes.map((n) => n.left)) - 90;
+  const near = (y: number) => y > Math.min(from[1], to[1]) - 420 && y < Math.max(from[1], to[1]) + 420;
+  const ys = [...levels].filter(near);
+  let best: { cost: number; pts: Point[] } | null = null;
+  const weigh = (pts: Point[]) => {
+    let cost = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, x2] = [pts[i - 1][0], pts[i][0]].sort((p, q) => p - q);
+      const [y1, y2] = [pts[i - 1][1], pts[i][1]].sort((p, q) => p - q);
+      cost += x2 - x1 + (y2 - y1) + 30;
+      for (const n of nodes) if (x2 > n.left - 6 && x1 < n.left + NW + 6 && y2 > n.top - 10 && y1 < n.top + NH + 10 && !(i === 1 && n.left + NW === from[0]) && !(i === pts.length - 1 && n.left === to[0])) cost += 6000;
+      // A section's title is type about 55 wide per letter, 104 tall.
+      for (const b of bands) if (x2 > b.left + 40 && x1 < b.left + 48 + b.title.length * 55 && y2 > b.top + 26 && y1 < b.top + 130) cost += 3000;
+      const flat = y1 === y2;
+      for (const l of lanes) {
+        if (l.to === target) continue;
+        const [lx1, lx2] = [l.a[0], l.b[0]].sort((p, q) => p - q);
+        const [ly1, ly2] = [l.a[1], l.b[1]].sort((p, q) => p - q);
+        if (flat && ly1 === ly2 && Math.abs(ly1 - y1) < 10 && lx1 < x2 && lx2 > x1) cost += 900;
+        if (!flat && lx1 === lx2 && Math.abs(lx1 - x1) < 8 && ly1 < y2 && ly2 > y1) cost += 900;
+      }
+      if (best && cost >= best.cost) return;
+    }
+    best = { cost, pts };
+  };
+  for (const out of [30, 44, 58])
+    for (const back of [30, 44, 58]) {
+      const x1 = from[0] + out;
+      const x2 = to[0] - back;
+      for (const y of ys) weigh([from, [x1, from[1]], [x1, y], [x2, y], [x2, to[1]], to]);
+    }
+  // Between sections, down the left-hand margin.
+  if (Math.abs(from[1] - to[1]) > 400)
+    for (const y1 of ys) for (const y2 of ys) weigh([from, [from[0] + 44, from[1]], [from[0] + 44, y1], [left, y1], [left, y2], [to[0] - 44, y2], [to[0] - 44, to[1]], to]);
+  const pts = best!.pts;
+  for (let i = 1; i < pts.length; i++) lanes.push({ a: pts[i - 1], b: pts[i], to: target });
+  return pts;
+}
+
 /** World coordinates for every node and wire, and which step first shows each. */
 function useLayout(graph: Graph, story: StoryStep[]) {
   return useMemo(() => {
@@ -157,6 +225,28 @@ function useLayout(graph: Graph, story: StoryStep[]) {
       hung.forEach((x, slot) => socket.set(x.i, (NW * (slot + 1)) / (hung.length + 1)));
     }
 
+    const box = (list: Placed[]) => {
+      const l = Math.min(...list.map((n) => n.left));
+      const t = Math.min(...list.map((n) => n.top));
+      const r = Math.max(...list.map((n) => n.left)) + NW;
+      const b = Math.max(...list.map((n) => n.top)) + NH;
+      return { cx: (l + r) / 2, cy: (t + b) / 2, w: r - l, h: b - t };
+    };
+    const sections = graph.sections ?? [];
+    // A part belongs to a section when every agent that uses it does; a shared one belongs to none.
+    const inSection = (id: string, list: string[]): boolean => {
+      const hosts = graph.edges.filter((e) => e.part && e.from === id);
+      return list.includes(id) || (hosts.length > 0 && hosts.every((e) => inSection(e.to, list)));
+    };
+    const bands: Band[] =
+      sections.length > 1
+        ? sections.map((sec) => {
+            const b = box(nodes.filter((n) => inSection(n.id, sec.nodes)));
+            return { title: sec.title, left: b.cx - b.w / 2 - 50, top: b.cy - b.h / 2 - 150, width: b.w + 100, height: b.h + 200 };
+          })
+        : [];
+    const lanes: Lane[] = [];
+
     const wires: Wire[] = graph.edges.map((e, i) => {
       const a = at.get(e.from)!;
       const b = at.get(e.to)!;
@@ -173,12 +263,15 @@ function useLayout(graph: Graph, story: StoryStep[]) {
       const sy = a.top + NH / 2 + (port.get(i) ?? 0);
       const tx = b.left;
       const ty = b.top + NH / 2;
-      // A wire that runs backwards is a loop returning: send it underneath.
-      const back = tx <= sx;
-      const drop = Math.max(a.top, b.top) + NH + 70;
-      const d = back
-        ? `M${sx} ${sy} C${sx + 90} ${sy} ${sx + 90} ${drop} ${sx - NW / 2} ${drop} L${tx + NW / 2} ${drop} C${tx - 90} ${drop} ${tx - 90} ${ty} ${tx} ${ty}`
-        : `M${sx} ${sy} C${sx + (tx - sx) / 2} ${sy} ${sx + (tx - sx) / 2} ${ty} ${tx} ${ty}`;
+      // A curve, as n8n draws it, unless it would run backwards or over a node on the way.
+      const mid = sx + (tx - sx) / 2;
+      const meets = nodes.some((n) => n !== a && n !== b && Array.from({ length: 23 }, (_, s) => (s + 1) / 24).some((s) => {
+        const q = 1 - s;
+        const x = q * q * q * sx + 3 * q * s * mid + s * s * s * tx;
+        const y = (q * q * q + 3 * q * q * s) * sy + (3 * q * s * s + s * s * s) * ty;
+        return x > n.left - 8 && x < n.left + NW + 8 && y > n.top - 8 && y < n.top + NH + 8;
+      }));
+      const d = tx <= sx || meets ? rounded(wayRound([sx, sy], [tx, ty], e.to, nodes, bands, lanes)) : `M${sx} ${sy} C${mid} ${sy} ${mid} ${ty} ${tx} ${ty}`;
       const fail = a.kind === "http" && e.out === 1;
       const label = fail
         ? "failed"
@@ -192,22 +285,7 @@ function useLayout(graph: Graph, story: StoryStep[]) {
 
     const width = Math.max(...nodes.map((n) => n.left)) + NW + PAD;
     const height = Math.max(...nodes.map((n) => n.top)) + NH + PAD + 70;
-    const box = (list: Placed[]) => {
-      const l = Math.min(...list.map((n) => n.left));
-      const t = Math.min(...list.map((n) => n.top));
-      const r = Math.max(...list.map((n) => n.left)) + NW;
-      const b = Math.max(...list.map((n) => n.top)) + NH;
-      return { cx: (l + r) / 2, cy: (t + b) / 2, w: r - l, h: b - t };
-    };
     const boxes = story.map((_, i) => box(nodes.filter((n) => n.step === i)));
-    const sections = graph.sections ?? [];
-    const bands: Band[] =
-      sections.length > 1
-        ? sections.map((sec) => {
-            const b = box(nodes.filter((n) => sec.nodes.includes(n.id)));
-            return { title: sec.title, left: b.cx - b.w / 2 - 50, top: b.cy - b.h / 2 - 150, width: b.w + 100, height: b.h + 200 };
-          })
-        : [];
     return { nodes, wires, width, height, boxes, bands, whole: box(nodes) };
   }, [graph, story]);
 }
@@ -314,7 +392,7 @@ export default function AutomationGraph({
         const t = Math.min(...layout.bands.map((b) => b.top));
         const r = Math.max(...layout.bands.map((b) => b.left + b.width));
         const btm = Math.max(...layout.bands.map((b) => b.top + b.height));
-        const room = fh - 76 - 150;
+        const room = fh - 76 - 110;
         const scale = Math.min(1, (fw * 0.94) / (r - l), room / (btm - t));
         wide = { x: fw / 2 - (scale * (l + r)) / 2, y: 76 + (room - scale * (btm - t)) / 2 - scale * t, scale };
       }
@@ -377,6 +455,8 @@ export default function AutomationGraph({
       tl.addLabel("whole", pull)
         .fromTo(world, stops[n - 1], { ...wide, duration: 1, ease: "power3.inOut", immediateRender: false }, pull)
         .fromTo(captions[n - 1], { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -12, duration: 0.25, ease: "power1.in", immediateRender: false }, pull)
+        /* The captions' dark backing goes with them, or it hides the lowest row. */
+        .fromTo(q(".auto-captions"), { opacity: 1 }, { opacity: 0, duration: 0.4, immediateRender: false }, pull + 0.2)
         .fromTo(q(".auto-finale"), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.5 }, pull + 0.6);
       const bandEls = q(".auto-band");
       if (bandEls.length) tl.fromTo(bandEls, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, stagger: 0.08 }, pull + 0.5);
