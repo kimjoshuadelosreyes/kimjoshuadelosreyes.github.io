@@ -34,6 +34,7 @@ test.describe("QAQC: High-Volume Projects & Category Filtering (Home /#work)", (
     const allTab = workSection.getByRole("button", { name: /All projects/i });
     const saasTab = workSection.getByRole("button", { name: /SaaS & platforms/i });
     const sitesTab = workSection.getByRole("button", { name: /Websites/i });
+    const automationTab = workSection.getByRole("button", { name: /Automation/i });
 
     await expect(allTab).toBeVisible();
     await expect(saasTab).toBeVisible();
@@ -43,7 +44,7 @@ test.describe("QAQC: High-Volume Projects & Category Filtering (Home /#work)", (
 
     await expect(allTab).toHaveClass(/bg-electric/);
     const items = workSection.locator(".work-index__item");
-    await expect(items).toHaveCount(12);
+    await expect(items).toHaveCount(13);
 
     await saasTab.click();
     await expect(saasTab).toHaveClass(/bg-electric/);
@@ -59,9 +60,14 @@ test.describe("QAQC: High-Volume Projects & Category Filtering (Home /#work)", (
     await expect(workSection.locator(".work-index__item", { hasText: "CoRemote" })).toBeVisible();
     await expect(workSection.locator(".work-index__item", { hasText: "OWWO Chicken" })).toBeVisible();
 
+    await automationTab.click();
+    await expect(automationTab).toHaveAttribute("aria-pressed", "true");
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText("Construction operations automation on JobTread");
+
     await allTab.click();
     await expect(allTab).toHaveClass(/bg-electric/);
-    await expect(items).toHaveCount(12);
+    await expect(items).toHaveCount(13);
 
     const archiveLink = workSection.locator("a[href='/archive/']");
     await expect(archiveLink).toBeVisible();
@@ -193,7 +199,7 @@ test.describe("QAQC: Full Project Archive Page (/archive)", () => {
 
     // A project with a page links to it; one without has no link.
     await expect(page.locator("a[href='/work/passivae/']").first()).toBeVisible();
-    await expect(page.locator("tbody tr", { hasText: "Maison Luna" }).locator("a")).toHaveCount(0);
+    await expect(page.locator("tbody tr", { hasText: "Vyvo" }).locator("a")).toHaveCount(0);
 
     // External links have rel="noopener noreferrer" and target="_blank"
     const externalLinks = page.locator("table a[target='_blank']");
@@ -284,13 +290,59 @@ test.describe("QAQC: Case studies (/work/[id])", () => {
     expect(bag.consoleErrors).toEqual([]);
   });
 
+  test("the confidential build shows its flow, and nothing that identifies or markets it", async ({ page }) => {
+    const bag = watchForErrors(page);
+    await page.goto("/work/construction-ops");
+    await expect(page.locator("h1")).toHaveText("Construction operations automation on JobTread");
+    expect(await page.title()).toBe("Construction operations automation on JobTread | Kim Joshua Delos Reyes");
+    await expect(page.locator(".case-shot img")).toHaveCount(0);
+    await expect(page.locator(".job-flow svg:visible")).toHaveCount(1);
+    await expect(page.locator(".case-part")).toHaveCount(12);
+    await expect(page.getByRole("link", { name: /^Visit /i })).toHaveCount(0);
+    // No figures, no other construction tools, nothing written for one application.
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/\d\s?%|\$\d|hours saved|advert|Staffstream|Togal|PlanSwift|BuildingConnected|Procore/i);
+    // It is a build, not a company, so the client strip does not list it.
+    await page.goto("/");
+    await expect(page.locator("[data-od-id='client-marquee']")).not.toContainText("JobTread");
+    expect(bag.pageErrors).toEqual([]);
+    expect(bag.consoleErrors).toEqual([]);
+  });
+
+  test("each card and archive row states the project's real status", async ({ page }) => {
+    const STATUS = { Trestle: "Pre-launch", Tally: "Pre-launch", Budi: "In progress", "OWWO Chicken": "Completed", JobTread: "Completed", monno: "Live site" };
+    await page.goto("/");
+    for (const [name, status] of Object.entries(STATUS))
+      await expect(page.locator(".work-index__item", { hasText: name }).locator(".work-index__status")).toContainText(status);
+    await page.goto("/archive");
+    for (const [name, status] of Object.entries(STATUS))
+      await expect(page.locator("tbody tr", { hasText: name }).locator("td").last()).toContainText(new RegExp(status, "i"));
+  });
+
+  test("a card's Visit site is a real link of its own, not one nested in the card's link", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("a a, a [role='link'], a button")).toHaveCount(0);
+    const visit = page.locator(".work-index__item", { hasText: "monno" }).getByRole("link", { name: /Visit monno/i });
+    await expect(visit).toHaveAttribute("href", "https://monno.io/");
+    await expect(visit).toHaveAttribute("rel", /noopener/);
+  });
+
+  test("the archive table fits a phone without being cut off", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/archive");
+    const over = await page.locator("table").evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
+    expect(over).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("textbox", { name: /Search the archive/i })).toBeVisible();
+  });
+
   test("every project's three screens exist", async ({ page, request }) => {
     await page.goto("/archive");
     const ids = await page.locator("tbody a[href^='/work/']").evaluateAll((as) =>
       as.map((a) => a.getAttribute("href")!.split("/")[2]),
     );
-    expect(ids.length).toBe(12);
-    for (const id of ids) {
+    expect(ids.length).toBe(13);
+    // The confidential build has a flow diagram instead of screens.
+    for (const id of ids.filter((i) => i !== "construction-ops")) {
       for (const d of ["desktop", "tablet", "mobile"]) {
         const res = await request.get(`/img/work/${id}/${d}.webp`);
         expect(res.status(), `${id}/${d}`).toBe(200);
@@ -368,7 +420,7 @@ test.describe("QAQC: Contrast, Brand Rebrand & Visual Hierarchy", () => {
     // Verify X / Twitter link is completely removed
     const xLinks = page.locator("footer nav[aria-label='Elsewhere'] a", { hasText: /^X$/ });
     await expect(xLinks).toHaveCount(0);
-    const twitterLinks = page.locator("a[href*='x.com'], a[href*='twitter.com']");
+    const twitterLinks = page.locator("a[href*='//x.com'], a[href*='//twitter.com']");
     await expect(twitterLinks).toHaveCount(0);
 
     expect(bag.pageErrors).toEqual([]);

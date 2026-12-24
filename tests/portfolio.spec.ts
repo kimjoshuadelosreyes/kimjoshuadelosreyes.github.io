@@ -231,7 +231,7 @@ test.describe("page boots", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs[0]).toBe(head.canonical);
     expect(locs.some((l) => l.endsWith("/archive/"))).toBe(true);
-    expect(locs.filter((l) => l.includes("/work/")).length).toBe(12);
+    expect(locs.filter((l) => l.includes("/work/")).length).toBe(13);
     expect(new Set(locs).size, "duplicate sitemap entries").toBe(locs.length);
 
     // A case study has its own title and its own canonical.
@@ -509,10 +509,11 @@ test.describe("page boots", () => {
 
     await expect(page.locator("#work h2")).toContainText("Real projects");
     await expect(page.locator("#work h3.h2")).toContainText("Four kinds of build");
-    await expect(page.locator(".work-index__name")).toHaveText([
+    await expect(page.locator(".work-index__name > span:last-child")).toHaveText([
       "CoRemote",
       "Passivae",
       "Trestle",
+      "Construction operations automation on JobTread",
       "Tally",
       "monno",
       "Funnel Foundry",
@@ -622,6 +623,7 @@ test.describe("page boots", () => {
       "/work/coremote/",
       "/work/passivae/",
       "/work/trestle/",
+      "/work/construction-ops/",
       "/work/tally/",
       "/work/monno/",
       "/work/funnel-foundry/",
@@ -634,7 +636,7 @@ test.describe("page boots", () => {
     ]);
     // One destination each — nothing in the list points at a page that
     // `generateStaticParams` does not build.
-    expect(new Set(rows).size).toBe(12);
+    expect(new Set(rows).size).toBe(13);
   });
 
   test("the capabilities render the branch that suits the viewport", async ({ page, isMobile }) => {
@@ -2063,7 +2065,7 @@ test.describe("responsive", () => {
       ),
     ];
     await home.close();
-    expect(paths.length, "the home page should link every case study").toBe(12);
+    expect(paths.length, "the home page should link every case study").toBe(13);
 
     /* Every one at the floor and at the default width: a project's own image ratio
        is the thing that could push its page sideways. */

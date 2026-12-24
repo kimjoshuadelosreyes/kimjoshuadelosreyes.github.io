@@ -82,7 +82,7 @@ export default function AutomationCatalogue({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search: refund, Shopify, agent..."
             aria-label="Search the workflows"
-            className="w-full rounded-full border border-hairline bg-surface py-2.5 pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/70 focus:border-electric focus:outline-none focus:ring-1 focus:ring-electric transition-colors"
+            className="w-full rounded-full border border-hairline bg-surface py-2.5 pl-10 pr-4 text-[16px] md:text-[14px] text-ink placeholder:text-muted/70 focus:border-electric focus:outline-none focus:ring-1 focus:ring-electric transition-colors"
           />
         </div>
       </div>

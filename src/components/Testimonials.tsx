@@ -180,13 +180,6 @@ export default function Testimonials() {
         stagger: 0.09,
         scrollTrigger: { trigger: frame.current, start: "top 68%", once: true },
       });
-      gsap.from(q(".proof-quote"), {
-        opacity: 0,
-        y: 30,
-        duration: 0.7,
-        stagger: 0.09,
-        scrollTrigger: { trigger: q(".proof-quotes")[0], start: "top 84%", once: true },
-      });
 
       /* The agreement: each promise rises, then its underline is drawn. */
       (q(".pact-item") as HTMLElement[]).forEach((item) => {

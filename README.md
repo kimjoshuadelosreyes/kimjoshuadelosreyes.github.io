@@ -7,11 +7,13 @@ scroll-driven motion system in **GSAP 3.15**.
 
 Every project, archive row, quote and number comes from `src/lib/content.ts`.
 
-- `PROJECTS` are the twelve builds with a page at `/work/<id>`. `ARCHIVE_PROJECTS` adds every other
+- `PROJECTS` are the thirteen builds with a page at `/work/<id>`. `ARCHIVE_PROJECTS` adds every other
   client as a row on `/archive`.
 - Everything stated about a client is already public, on their own site or in the published case
   study. There are no per-project figures, and no person is named: a quote is attributed to a role
   and a company.
+- A `confidential` project names no client and has no screens: its page draws the flow (`JobFlow`), its
+  only image is the card at `desktop.webp`, and the client marquee leaves it out.
 - `techStack` is read from each project's own dependencies and left out where they could not be read.
 - The screens live in `public/img/work/<id>/{desktop,tablet,mobile}.webp`. Re-shoot them with
   `node scripts/capture-work.cjs [id ...]`. Projects without a public address are captured from a

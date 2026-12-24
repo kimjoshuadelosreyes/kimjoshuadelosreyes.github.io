@@ -262,7 +262,8 @@ test.describe("automation pages", () => {
     const nodes = frame.locator(".auto-node");
     const lit = () => nodes.evaluateAll((els) => els.filter((el) => Number(getComputedStyle(el).opacity) > 0.9).length);
     const total = await nodes.count();
-    expect(await lit()).toBeLessThan(total);
+    // Nodes render lit until the motion plugins load and build the timeline.
+    await expect.poll(lit).toBeLessThan(total);
 
     // Wheel through the whole runway; Lenis owns the scroller.
     const runway = page.locator(".auto-run");

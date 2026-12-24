@@ -5,7 +5,7 @@ import Link from "next/link";
 import Nav from "@/components/Nav";
 import SiteFooter from "@/components/SiteFooter";
 import Icon from "@/components/Icons";
-import { ARCHIVE_PROJECTS, ArchiveProject, CATEGORY_LABELS, PROOF_STATS } from "@/lib/content";
+import { ARCHIVE_PROJECTS, ArchiveProject, CATEGORY_LABELS, PROOF_STATS, statusOf } from "@/lib/content";
 
 export default function ArchivePage() {
   const [search, setSearch] = useState("");
@@ -66,7 +66,8 @@ export default function ArchivePage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by client, sector or work..."
-                className="w-full rounded-full border border-hairline bg-surface py-2.5 pl-10 pr-4 text-[13.5px] text-ink placeholder:text-muted/60 focus:border-electric focus:outline-none focus:ring-1 focus:ring-electric transition-colors"
+                aria-label="Search the archive"
+                className="w-full rounded-full border border-hairline bg-surface py-2.5 pl-10 pr-4 text-[16px] md:text-[13.5px] text-ink placeholder:text-muted/60 focus:border-electric focus:outline-none focus:ring-1 focus:ring-electric transition-colors"
               />
               {search && (
                 <button
@@ -92,6 +93,7 @@ export default function ArchivePage() {
                 <button
                   key={c.id}
                   type="button"
+                  aria-pressed={selectedCategory === c.id}
                   onClick={() => setSelectedCategory(c.id)}
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium tracking-[0.01em] transition-all cursor-pointer ${
                     selectedCategory === c.id
@@ -137,10 +139,10 @@ export default function ArchivePage() {
               <table className="w-full text-left text-[14px]">
                 <thead>
                   <tr className="border-b border-hairline text-[11.5px] font-semibold uppercase tracking-[0.06em] text-brown">
-                    <th className="py-4 pr-6">Project</th>
+                    <th className="py-4 pr-3 sm:pr-6">Project</th>
                     <th className="py-4 pr-6 hidden sm:table-cell">Category</th>
-                    <th className="py-4 pr-4">What I did</th>
-                    <th className="py-4 pl-4 text-right">View</th>
+                    <th className="py-4 pr-2 sm:pr-4">What I did</th>
+                    <th className="py-4 pl-2 sm:pl-4 text-right">View</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -149,8 +151,8 @@ export default function ArchivePage() {
                       key={item.id}
                       className="group transition-colors hover:bg-surface/80"
                     >
-                      <td className="py-4 pr-6 align-top">
-                        <div className="font-display text-[16px] font-medium text-ink group-hover:text-electric transition-colors">
+                      <td className="py-4 pr-3 sm:pr-6 align-top">
+                        <div className="font-display text-[14.5px] sm:text-[16px] font-medium text-ink group-hover:text-electric transition-colors">
                           {item.name}
                         </div>
                         <div className="text-[12.5px] text-muted mt-0.5">
@@ -164,7 +166,7 @@ export default function ArchivePage() {
                         </span>
                       </td>
 
-                      <td className="py-4 pr-4 align-top">
+                      <td className="py-4 pr-2 sm:pr-4 align-top">
                         <div className="flex flex-wrap gap-1.5 max-w-[520px]">
                           {item.work.map((w) => (
                             <span
@@ -177,7 +179,7 @@ export default function ArchivePage() {
                         </div>
                       </td>
 
-                      <td className="py-4 pl-4 text-right align-top whitespace-nowrap">
+                      <td className="py-4 pl-2 sm:pl-4 text-right align-top whitespace-nowrap">
                         <div className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2.5">
                           {item.link && (
                             <Link
@@ -195,7 +197,7 @@ export default function ArchivePage() {
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[12px] font-medium text-brown hover:text-electric transition-colors"
                             >
-                              <span>Live Site</span>
+                              <span>{statusOf(item)}</span>
                               <span aria-hidden="true">↗</span>
                             </a>
                           ) : item.inProgress ? (

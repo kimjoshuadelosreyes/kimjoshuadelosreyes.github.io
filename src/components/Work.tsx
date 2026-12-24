@@ -12,6 +12,7 @@ import {
   WORK_SEQUENCE,
   caseStudyPath,
   shotsOf,
+  statusOf,
 } from "@/lib/content";
 import Icon from "./Icons";
 import BuildReel from "./BuildReel";
@@ -87,8 +88,8 @@ export default function Work() {
             for real clients.
           </h2>
           <p className="lede mt-[clamp(14px,1.6vw,24px)] text-[clamp(15px,1.05vw,17px)] text-inkfg/82">
-            {WORK_SEQUENCE.length} builds, each with a page of its own. Open any one for the screens
-            and what was built.
+            {WORK_SEQUENCE.length} builds, each with a page of its own. Open any one to see what
+            was built and how.
           </p>
         </div>
       </div>
@@ -110,6 +111,7 @@ export default function Work() {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={category === tab.id}
                   onClick={() => setCategory(tab.id)}
                   className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium tracking-[0.01em] transition-all cursor-pointer ${
                     category === tab.id
@@ -150,42 +152,24 @@ export default function Work() {
                     <span className="work-index__tag" aria-hidden="true">
                       {p.tag}
                     </span>
-                    <span className="work-index__name flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center">
+                    <span className="work-index__name">
+                      <span className={`work-index__status work-index__status--${p.inProgress || p.preLaunch ? "early" : p.liveUrl ? "live" : "done"}`}>
+                        {statusOf(p)}
+                      </span>
+                      <span>
                         {p.name}
                         <Icon name="arrow" className="work-index__arrow" />
                       </span>
-                      {p.liveUrl ? (
-                        <span className="text-[11px] font-normal tracking-wide text-electric bg-electric/10 px-2 py-0.5 rounded-full border border-electric/25">
-                          Live site ↗
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-medium tracking-wide text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/25 inline-flex items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                          In progress
-                        </span>
-                      )}
                     </span>
                     <span className="work-index__copy">{p.copy}</span>
-                    <span className="work-index__actions flex items-center justify-between pt-2.5 mt-1 border-t border-white/6 text-[12px]">
-                      <span className="text-electric group-hover:underline">Read case study →</span>
-                      {p.liveUrl && (
-                        <span
-                          role="link"
-                          tabIndex={0}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            window.open(p.liveUrl, "_blank", "noopener,noreferrer");
-                          }}
-                          className="text-inkfg/60 hover:text-white inline-flex items-center gap-1 transition-colors py-0.5 px-2 rounded-full hover:bg-white/10 cursor-pointer"
-                        >
-                          <span>Visit site</span>
-                          <span aria-hidden="true">↗</span>
-                        </span>
-                      )}
-                    </span>
+                    <span className="work-index__actions text-electric group-hover:underline">Read case study →</span>
                   </Link>
+                  {/* Beside the card's link, not inside it: a link cannot hold another. */}
+                  {p.liveUrl && (
+                    <a className="work-index__visit" href={p.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${p.name} (opens in a new tab)`}>
+                      Visit site <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

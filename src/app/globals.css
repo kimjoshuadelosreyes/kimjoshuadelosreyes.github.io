@@ -2847,13 +2847,16 @@
       column-gap: clamp(24px, 3vw, 52px);
     }
   }
-  .work-index__item { border-top: 1px solid var(--color-inksurface); }
+  /* The card's link and its Visit link share the one cell, so neither is inside the other. */
+  .work-index__item { display: grid; border-top: 1px solid var(--color-inksurface); }
+  .work-index__item > * { grid-area: 1 / 1; }
   /* The grid lives on the anchor, not the row, so the whole row is the hit area.
      It bleeds outward by its own padding so the hover surface reads as a panel
      while the text stays aligned with the column above it. */
   .work-index__link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
     gap: 3px 10px;
     margin-inline: calc(-1 * clamp(10px, 0.9vw, 14px));
     padding-inline: clamp(10px, 0.9vw, 14px);
@@ -2912,6 +2915,7 @@
     font-family: var(--font-display);
     font-size: clamp(17px, 1.4vw, 21px);
     font-weight: 500;
+    line-height: 1.35;
     letter-spacing: -0.01em;
   }
   .work-index__copy {
@@ -2920,6 +2924,42 @@
     line-height: 1.5;
     opacity: 0.62;
   }
+
+  .work-index__status {
+    /* Floated so a long name runs under it instead of beside it. */
+    float: right;
+    margin: 2px 0 2px 10px;
+    line-height: 1.5;
+    padding: 2px 8px;
+    border: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 10%, transparent);
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 0.025em;
+  }
+  .work-index__status--live { color: var(--color-electric); }
+  .work-index__status--early { color: var(--color-amber); }
+  .work-index__status--done { color: color-mix(in oklab, var(--color-inkfg) 72%, transparent); }
+  .work-index__actions {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in oklab, var(--color-inkfg) 8%, transparent);
+    font-size: 12px;
+    line-height: 20px;
+  }
+  .work-index__visit {
+    align-self: end;
+    justify-self: end;
+    margin-bottom: calc(clamp(15px, 1.6vw, 22px) - 5px);
+    padding: 5px 0 5px 16px;
+    font-size: 12px;
+    line-height: 20px;
+    color: color-mix(in oklab, var(--color-inkfg) 66%, transparent);
+  }
+  .work-index__visit:hover { color: var(--color-inkfg); text-decoration: underline; }
+  .work-index__visit:focus-visible { outline: 2px solid var(--color-inkfg); outline-offset: 2px; }
 
   /* ---- Case study pages ----
      A page per project, on the greige canvas. These carry only what actually
@@ -2971,6 +3011,15 @@
     .case-shots { grid-template-columns: minmax(0, 820fr) minmax(0, 520fr); align-items: start; }
     .case-shot--desktop { grid-column: 1 / -1; }
     .case-shot--phone { max-width: 390px; justify-self: center; width: 100%; }
+  }
+  /* The confidential build's flow: across on a desktop, down on anything narrower. */
+  .job-flow { padding: clamp(18px, 2.6vw, 44px); border: 1px solid var(--color-hairline); border-radius: var(--radius-panel); background: var(--color-surface); }
+  .job-flow svg { width: 100%; height: auto; }
+  .job-flow__across { display: none; }
+  .job-flow__down { max-width: 420px; margin-inline: auto; }
+  @media (min-width: 1024px) {
+    .job-flow__across { display: block; }
+    .job-flow__down { display: none; }
   }
   .case-shots__note { margin-top: 12px; font-size: 13px; color: var(--color-muted); }
 
