@@ -271,25 +271,28 @@ test.describe("automation pages", () => {
     expect(errors.filter((e) => !/404/.test(e))).toEqual([]);
   });
 
-  test("no line in a construction diagram runs through a box or a section title", async ({ page, isMobile }) => {
+  test("no line in a diagram runs through a box or a section title", async ({ page, isMobile }) => {
     test.skip(isMobile, "the phone lists the steps instead of drawing the canvas");
-    await page.goto("/automations/construction-operations");
-    await expect(page.locator(".auto-world")).toHaveCount(7);
-    const hits = await page.locator(".auto-world").evaluateAll((worlds) =>
-      worlds.flatMap((world) => {
-        const boxes = [...world.querySelectorAll<HTMLElement>(".auto-node, .auto-band span")].map((el) => {
-          const band = el.closest<HTMLElement>(".auto-band");
-          const left = el.offsetLeft + (band?.offsetLeft ?? 0);
-          const top = el.offsetTop + (band?.offsetTop ?? 0);
-          return { name: el.textContent, left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
-        });
-        return [...world.querySelectorAll<SVGPathElement>(".auto-wire:not(.auto-wire--part)")].flatMap((wire) => {
-          const points = Array.from({ length: 401 }, (_, i) => wire.getPointAtLength((wire.getTotalLength() * i) / 400));
-          return boxes.filter((b) => points.some((p) => p.x > b.left + 2 && p.x < b.right - 2 && p.y > b.top + 2 && p.y < b.bottom - 2)).map((b) => b.name);
-        });
-      }),
-    );
-    expect(hits).toEqual([]);
+    const pages = ["construction-operations", "ai-sales-team", "ai-support-desk", "ai-content-studio", "ai-back-office", "newsletter-drafting", "newsletter-research", "revenue-support-agents", "social-intelligence"];
+    for (const id of pages) {
+      await page.goto(`/automations/${id}`);
+      await expect(page.locator(".auto-world").first()).toBeVisible();
+      const hits = await page.locator(".auto-world").evaluateAll((worlds) =>
+        worlds.flatMap((world) => {
+          const boxes = [...world.querySelectorAll<HTMLElement>(".auto-node, .auto-band span")].map((el) => {
+            const band = el.closest<HTMLElement>(".auto-band");
+            const left = el.offsetLeft + (band?.offsetLeft ?? 0);
+            const top = el.offsetTop + (band?.offsetTop ?? 0);
+            return { name: el.textContent, left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+          });
+          return [...world.querySelectorAll<SVGPathElement>(".auto-wire")].flatMap((wire) => {
+            const points = Array.from({ length: 401 }, (_, i) => wire.getPointAtLength((wire.getTotalLength() * i) / 400));
+            return boxes.filter((b) => points.some((p) => p.x > b.left + 2 && p.x < b.right - 2 && p.y > b.top + 2 && p.y < b.bottom - 2)).map((b) => b.name);
+          });
+        }),
+      );
+      expect(hits, id).toEqual([]);
+    }
   });
 
   test("a single workflow that ran in production has a page with the same label", async ({ page }) => {

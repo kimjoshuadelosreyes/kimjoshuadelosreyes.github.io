@@ -113,7 +113,7 @@ function Mark({ node, icons }: { node: Named; icons: Map<string, string> }) {
   );
 }
 
-type Placed = { id: string; kind: string; platform?: string; role?: string; left: number; top: number; step: number };
+type Placed = { id: string; name: string; kind: string; platform?: string; role?: string; left: number; top: number; step: number };
 type Wire = { key: string; d: string; fail: boolean; part: boolean; label: string | null; lx: number; ly: number; step: number };
 type Band = { title: string; left: number; top: number; width: number; height: number };
 
@@ -190,12 +190,16 @@ function useLayout(graph: Graph, story: StoryStep[]) {
   return useMemo(() => {
     const minX = Math.min(...graph.nodes.map((n) => n.x));
     const minY = Math.min(...graph.nodes.map((n) => n.y));
-    const stepOf = (id: string) => {
+    const stepOf = (id: string): number => {
+      // A repeated model arrives with the agent it is drawn under.
+      const agent = graph.nodes.find((n) => n.id === id)?.of && graph.edges.find((e) => e.part && e.from === id)?.to;
+      if (agent) return stepOf(agent);
       const i = story.findIndex((s) => s.nodes.includes(id));
       return i === -1 ? story.length : i;
     };
     const nodes: Placed[] = graph.nodes.map((n) => ({
       id: n.id,
+      name: n.of ?? n.id,
       kind: n.kind,
       platform: n.platform,
       role: graph.edges.find((e) => e.part && e.from === n.id)?.part,
@@ -503,13 +507,13 @@ export default function AutomationGraph({
             </div>
             <ol className="auto-chips" aria-label={`Nodes in step ${i + 1}`}>
               {layout.nodes
-                .filter((nd) => nd.step === i)
+                .filter((nd) => nd.step === i && nd.name === nd.id)
                 .sort((a, b) => a.left - b.left || a.top - b.top)
                 .map((nd) => (
                   <li key={nd.id} className={`auto-node auto-node--${nd.kind}`}>
                     <Mark node={nd} icons={icons} />
                     <span className="auto-node-text">
-                      <b>{nd.id}</b>
+                      <b>{nd.name}</b>
                       <i>{sublabel(nd, names)}</i>
                     </span>
                   </li>
@@ -518,7 +522,7 @@ export default function AutomationGraph({
           </article>
         ))}
         <p className="auto-note auto-note--flow">
-          {note} · {graph.nodes.length} nodes in the workflow
+          {note} · {graph.nodes.filter((n) => !n.of).length} nodes in the workflow
         </p>
         {more}
       </div>
@@ -554,7 +558,7 @@ export default function AutomationGraph({
               <span className="auto-node-ring" />
               <Mark node={nd} icons={icons} />
               <span className="auto-node-text">
-                <b>{nd.id}</b>
+                <b>{nd.name}</b>
                 <i>{sublabel(nd, names)}</i>
               </span>
             </div>
@@ -587,7 +591,7 @@ export default function AutomationGraph({
 
         <div className="auto-finale">
           <p className="auto-finale-title">
-            {graph.nodes.length} nodes. <span>Every path accounted for.</span>
+            {graph.nodes.filter((n) => !n.of).length} nodes. <span>Every path accounted for.</span>
           </p>
         </div>
 

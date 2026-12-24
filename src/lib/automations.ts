@@ -17,7 +17,8 @@ import privateCatalog from "./automations.private.json";
  */
 
 /** `platform` is set on a node that is a platform's own n8n node. */
-export type GraphNode = { id: string; kind: string; platform?: string; x: number; y: number };
+/** `of` names the node this one repeats: a model shared by several agents is drawn under each. */
+export type GraphNode = { id: string; of?: string; kind: string; platform?: string; x: number; y: number };
 /** `part` is set on the wire from a model, tool, memory or output shape up to the agent that uses it. */
 export type GraphEdge = { from: string; to: string; out: number; part?: string };
 /** A large canvas is laid out in titled sections. */
